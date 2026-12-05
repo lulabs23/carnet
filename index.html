@@ -583,7 +583,7 @@ select.f-field{appearance:none;-webkit-appearance:none;padding-right:28px;backgr
               <div class="f-ph"><h2>Analyse Google</h2></div>
               <div class="set-body">
                 <label class="f-fl"><span class="f-label">Clé API Google</span><input class="f-field" id="gKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></label>
-                <label class="f-fl"><span class="f-label">Modèle</span><input class="f-field" id="gModel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gemini-2.5-flash"></label>
+                <label class="f-fl"><span class="f-label">Modèle</span><input class="f-field" id="gModel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gemini-3.5-flash"></label>
                 <div class="f-ln"><span class="ln-l">État</span><span id="gState">—</span></div>
                 <div class="a-row"><button type="submit" class="f-btn f-btn-p">Enregistrer</button><button type="button" class="f-btn" id="gTest">Tester</button></div>
                 <a class="g-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Créer une clé sur Google AI Studio</a>
@@ -958,7 +958,7 @@ function sampleCopy(code){
   }
 }
 /* ---------- Google (Gemini) ---------- */
-var LOCAL=!hasClaude(),GKEY="carnet-gemini-key",GMOD="carnet-gemini-model",DEF_MODEL="gemini-2.5-flash";
+var LOCAL=!hasClaude(),GKEY="carnet-gemini-key",GMOD="carnet-gemini-model",DEF_MODEL="gemini-3.5-flash";
 function lsGet(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
 function geminiKey(){return lsGet(GKEY).trim()}
@@ -970,12 +970,42 @@ function parseJSONText(t){
   if(m){try{return JSON.parse(m[0])}catch(y){}}
   throw aiErr("invalid_json");
 }
+function modelVer(n){var m=/^gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0}
+function pickModel(list){
+  var names=(list||[]).filter(function(m){return !m.supportedGenerationMethods||m.supportedGenerationMethods.indexOf("generateContent")>=0})
+    .map(function(m){return String(m.name||"").replace(/^models\//,"")});
+  var tiers=[/^gemini-\d+(\.\d+)?-flash$/,/^gemini-\d+(\.\d+)?-flash-lite$/,/^gemini-[\d.]+-flash(?!.*(tts|image|live|audio|embed))/];
+  for(var i=0;i<tiers.length;i++){
+    var c=names.filter(function(n){return tiers[i].test(n)}).sort(function(a,b){return modelVer(b)-modelVer(a)});
+    if(c.length)return c[0];
+  }
+  return null;
+}
+function discoverModel(key){
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":key}})
+    .then(function(r){return r.ok?r.json():null},function(){return null})
+    .then(function(j){return j?pickModel(j.models):null},function(){return null});
+}
 function gemini(prompt,images,signal,opts){
+  opts=opts||{};
+  return geminiOnce(prompt,images,signal,opts).catch(function(e){
+    if(!e||e.code!=="bad_model"||opts.noRetry)throw e;
+    var key=opts.key||geminiKey();
+    return discoverModel(key).then(function(m){
+      if(!m||m===(opts.model||geminiModel()))throw e;
+      lsSet(GMOD,m===DEF_MODEL?"":m);S.lastModel=m;
+      var gm=$("#gModel");if(gm){delete gm.dataset.dirty;gm.value=m===DEF_MODEL?"":m}
+      return geminiOnce(prompt,images,signal,Object.assign({},opts,{model:m,noRetry:true}));
+    });
+  });
+}
+function geminiOnce(prompt,images,signal,opts){
   opts=opts||{};
   var key=opts.key||geminiKey(),model=opts.model||geminiModel();
   if(!key)return Promise.reject(aiErr("no_key"));
   var parts=[{text:prompt}];
   (images||[]).forEach(function(im){parts.push({inline_data:{mime_type:im.type,data:im.b64}})});
+  S.lastModel=model;
   var url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
   return fetch(url,{method:"POST",signal:signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},
     body:JSON.stringify({contents:[{role:"user",parts:parts}],generationConfig:{temperature:0.2,responseMimeType:"application/json"}})})
@@ -985,7 +1015,7 @@ function gemini(prompt,images,signal,opts){
       if(!r.ok){
         var msg=(j&&j.error&&j.error.message)||"",st=(j&&j.error&&j.error.status)||"";
         if(r.status===429||st==="RESOURCE_EXHAUSTED")throw aiErr("quota",msg);
-        if(r.status===404||st==="NOT_FOUND")throw aiErr("bad_model",msg);
+        if(r.status===404||st==="NOT_FOUND"||(/\bmodels?\b/i.test(msg)&&!/api key/i.test(msg)&&(r.status===400||r.status===403)))throw aiErr("bad_model",msg);
         if(r.status===401||r.status===403||/api key|API_KEY/i.test(msg))throw aiErr("bad_key",msg);
         throw aiErr("http",msg);
       }
@@ -1930,7 +1960,7 @@ $("#gTest").addEventListener("click",function(){
   var k=$("#gKey").value.trim()||geminiKey(),m=$("#gModel").value.trim()||geminiModel(),btn=this,stEl=$("#gState");
   if(!k){stEl.textContent="Aucune clé";$("#gKey").focus();return}
   btn.disabled=true;S.gState=1;stEl.textContent="Test en cours…";
-  gemini('Réponds uniquement {"ok":true}',null,null,{key:k,model:m}).then(function(){stEl.textContent="OK · "+m},function(e){stEl.textContent=sampleCopy(e&&e.code)})
+  gemini('Réponds uniquement {"ok":true}',null,null,{key:k,model:m}).then(function(){stEl.textContent="OK · "+(S.lastModel||m)},function(e){stEl.textContent=sampleCopy(e&&e.code)})
   .then(function(){btn.disabled=false;setTimeout(function(){S.gState=null},8000)});
 });
 
