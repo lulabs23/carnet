@@ -216,6 +216,7 @@ select.f-field{appearance:none;-webkit-appearance:none;padding-right:28px;backgr
 .ph-note{min-height:56px}
 .data-ta{min-height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
 .data-tools{padding-top:0}
+.set-body>.f-ln{padding-left:0;padding-right:0}
 .g-link{color:var(--ink-2);font-size:12.5px;text-decoration:underline;text-underline-offset:2px}
 .a-mode{height:34px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink);font-weight:500;transition:background-color .12s}
 .a-mode:hover:not(:disabled){background:var(--hover)}
@@ -375,6 +376,7 @@ select.f-field{appearance:none;-webkit-appearance:none;padding-right:28px;backgr
     </nav>
     <div class="side-end">
       <div class="side-foot"><span class="f-dot" id="syncDot"></span><span id="syncTxt">Connexion…</span></div>
+      <button type="button" class="f-nav" data-tab="profil"><span class="f-ic" data-ic="user"></span>Profil</button>
       <button type="button" class="f-nav" data-tab="reglages"><span class="f-ic" data-ic="sliders"></span>Réglages</button>
     </div>
   </aside>
@@ -382,7 +384,7 @@ select.f-field{appearance:none;-webkit-appearance:none;padding-right:28px;backgr
   <div style="flex:1;min-width:0;display:flex;flex-direction:column">
     <header class="f-topbar">
       <b>Carnet de sèche</b>
-      <span class="tb-r"><span class="f-num" id="topW"></span><span class="f-dot" id="syncDot2"></span><button type="button" class="f-ibtn f-ibtn-lg" data-tab="reglages" aria-label="Réglages" title="Réglages"><span class="f-ic" data-ic="sliders" data-s="18"></span></button></span>
+      <span class="tb-r"><span class="f-num" id="topW"></span><span class="f-dot" id="syncDot2"></span><button type="button" class="f-ibtn f-ibtn-lg" data-tab="profil" aria-label="Profil" title="Profil"><span class="f-ic" data-ic="user" data-s="18"></span></button><button type="button" class="f-ibtn f-ibtn-lg" data-tab="reglages" aria-label="Réglages" title="Réglages"><span class="f-ic" data-ic="sliders" data-s="18"></span></button></span>
     </header>
 
     <main class="f-main">
@@ -559,26 +561,10 @@ select.f-field{appearance:none;-webkit-appearance:none;padding-right:28px;backgr
           </section>
         </section>
 
-        <!-- RÉGLAGES -->
-        <section class="f-view" id="v-reglages" hidden>
-          <header class="f-page-h"><div class="ph-l"><h1>Réglages</h1></div></header>
+        <!-- PROFIL -->
+        <section class="f-view" id="v-profil" hidden>
+          <header class="f-page-h"><div class="ph-l"><h1>Profil</h1></div></header>
           <div class="set-wrap">
-            <form class="f-panel" id="setForm" novalidate>
-              <div class="f-ph"><h2>Objectifs</h2></div>
-              <div class="set-body">
-                <div class="g2">
-                  <label class="f-fl"><span class="f-label">Objectif (kcal/j)</span><input class="f-field f-num" id="sObj" type="text" inputmode="numeric" autocomplete="off"></label>
-                  <label class="f-fl"><span class="f-label">Entretien (kcal/j)</span><input class="f-field f-num" id="sBes" type="text" inputmode="numeric" autocomplete="off"></label>
-                  <label class="f-fl"><span class="f-label">Protéines (g/j)</span><input class="f-field f-num" id="sProt" type="text" inputmode="numeric" autocomplete="off"></label>
-                  <label class="f-fl"><span class="f-label">Poids cible (kg)</span><input class="f-field f-num" id="sCible" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></label>
-                  <label class="f-fl"><span class="f-label">Glucides (g/j)</span><input class="f-field f-num" id="sGluc" type="text" inputmode="numeric" autocomplete="off"></label>
-                  <label class="f-fl"><span class="f-label">Lipides (g/j)</span><input class="f-field f-num" id="sLip" type="text" inputmode="numeric" autocomplete="off"></label>
-                </div>
-                <div class="a-row"><button type="button" class="f-btn f-btn-sm" id="useMaint" hidden></button></div>
-                <p class="f-err" id="sErr" hidden></p>
-                <div class="a-row"><button type="submit" class="f-btn f-btn-p">Enregistrer</button></div>
-              </div>
-            </form>
             <form class="f-panel" id="aiForm" hidden novalidate>
               <div class="f-ph"><h2>Analyse Google</h2></div>
               <div class="set-body">
@@ -621,6 +607,29 @@ select.f-field{appearance:none;-webkit-appearance:none;padding-right:28px;backgr
           </div>
         </section>
 
+        <!-- RÉGLAGES -->
+        <section class="f-view" id="v-reglages" hidden>
+          <header class="f-page-h"><div class="ph-l"><h1>Réglages</h1></div></header>
+          <div class="set-wrap">
+            <form class="f-panel" id="setForm" novalidate>
+              <div class="f-ph"><h2>Objectifs</h2></div>
+              <div class="set-body">
+                <div class="g2">
+                  <label class="f-fl"><span class="f-label">Objectif (kcal/j)</span><input class="f-field f-num" id="sObj" type="text" inputmode="numeric" autocomplete="off"></label>
+                  <label class="f-fl"><span class="f-label">Entretien (kcal/j)</span><input class="f-field f-num" id="sBes" type="text" inputmode="numeric" autocomplete="off"></label>
+                  <label class="f-fl"><span class="f-label">Protéines (g/j)</span><input class="f-field f-num" id="sProt" type="text" inputmode="numeric" autocomplete="off"></label>
+                  <label class="f-fl"><span class="f-label">Poids cible (kg)</span><input class="f-field f-num" id="sCible" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></label>
+                  <label class="f-fl"><span class="f-label">Glucides (g/j)</span><input class="f-field f-num" id="sGluc" type="text" inputmode="numeric" autocomplete="off"></label>
+                  <label class="f-fl"><span class="f-label">Lipides (g/j)</span><input class="f-field f-num" id="sLip" type="text" inputmode="numeric" autocomplete="off"></label>
+                </div>
+                <div class="a-row"><button type="button" class="f-btn f-btn-sm" id="useMaint" hidden></button></div>
+                <p class="f-err" id="sErr" hidden></p>
+                <div class="a-row"><button type="submit" class="f-btn f-btn-p">Enregistrer</button></div>
+              </div>
+            </form>
+          </div>
+        </section>
+
       </div>
     </main>
   </div>
@@ -650,6 +659,7 @@ var ICONS={
   book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
   chart:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
   food:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   sliders:'<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
   left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',
   plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
@@ -1138,7 +1148,7 @@ function removeFood(id){
 /* ---------- Navigation ---------- */
 function renderNav(){
   $$("[data-tab]").forEach(function(b){b.classList.toggle("on",b.dataset.tab===S.tab);if(b.classList.contains("f-tb")||b.classList.contains("f-nav"))b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false")});
-  ["jour","tendances","aliments","reglages"].forEach(function(t){$("#v-"+t).hidden=S.tab!==t});
+  ["jour","tendances","aliments","profil","reglages"].forEach(function(t){$("#v-"+t).hidden=S.tab!==t});
 }
 function setTab(t){
   S.tab=t;
@@ -1710,20 +1720,21 @@ function renderGhForm(){
   if(document.activeElement!==g&&!g.dataset.dirty)g.value=ghGist();
   $("#ghState").textContent=ghToken()?(S.gh==="err"&&S.ghMsg?S.ghMsg:storeLabel()):"Désactivée";
 }
-function renderSettings(){
+function renderProfil(){
   renderAiForm();renderGhForm();
-  var st=S.settings;
-  [["#sObj","objectif"],["#sBes","besoins"],["#sProt","proteines"],["#sGluc","glucides"],["#sLip","lipides"]].forEach(function(p){var el=$(p[0]);if(document.activeElement!==el)el.value=String(st[p[1]])});
-  var c=$("#sCible");if(document.activeElement!==c)c.value=st.poidsCible?toIn(st.poidsCible):"";
-  var mt=maintenance(),um=$("#useMaint");um.hidden=!mt;if(mt)um.textContent="Entretien estimé : "+fmt(mt.kcal)+" kcal";
   var ds=allDays(),nd=ds.filter(function(d){return d.entries.length}).length,nw=ds.filter(function(d){return d.poids!=null}).length;
-  var kind=S.store&&S.store.kind;
   $("#dataBody").replaceChildren(
     h("div",{class:"f-ln"},h("span",{class:"ln-l"},"Synchronisation"),h("span",null,storeLabel())),
     h("div",{class:"f-ln"},h("span",{class:"ln-l"},"Jours notés"),h("span",{class:"f-num"},fmt(nd))),
     h("div",{class:"f-ln"},h("span",{class:"ln-l"},"Pesées"),h("span",{class:"f-num"},fmt(nw))),
     h("div",{class:"f-ln"},h("span",{class:"ln-l"},"Aliments en bibliothèque"),h("span",{class:"f-num"},fmt(S.library.length))),
     h("div",{class:"f-ln"},h("span",{class:"ln-l"},"Fin de journée"),h("span",{class:"f-num"},CUTOFF+" h")));
+}
+function renderSettings(){
+  var st=S.settings;
+  [["#sObj","objectif"],["#sBes","besoins"],["#sProt","proteines"],["#sGluc","glucides"],["#sLip","lipides"]].forEach(function(p){var el=$(p[0]);if(document.activeElement!==el)el.value=String(st[p[1]])});
+  var c=$("#sCible");if(document.activeElement!==c)c.value=st.poidsCible?toIn(st.poidsCible):"";
+  var mt=maintenance(),um=$("#useMaint");um.hidden=!mt;if(mt)um.textContent="Entretien estimé : "+fmt(mt.kcal)+" kcal";
 }
 function storeLabel(){
   var kind=S.store&&S.store.kind;
@@ -1745,6 +1756,7 @@ function renderAll(){
   if(S.tab==="jour")renderJour();
   else if(S.tab==="tendances")renderTrends();
   else if(S.tab==="aliments")renderFoods();
+  else if(S.tab==="profil")renderProfil();
   else renderSettings();
   renderStatus();
 }
@@ -1917,7 +1929,7 @@ function scheduleSync(ms){if(!LOCAL||!ghToken())return;clearTimeout(syncT);syncT
 function sync(){
   if(!LOCAL||!ghToken()||!S.store||S.store.kind!=="local")return Promise.resolve();
   if(S.ghBusy){S.ghAgain=true;return Promise.resolve()}
-  S.ghBusy=true;S.gh="busy";S.ghMsg="";renderStatus();if(S.tab==="reglages")renderGhForm();
+  S.ghBusy=true;S.gh="busy";S.ghMsg="";renderStatus();if(S.tab==="profil")renderGhForm();
   var id=ghGist();
   return (id?ghFetch("/gists/"+id):findGist()).then(function(g){
     return readGist(g).then(function(remote){
@@ -1931,7 +1943,7 @@ function sync(){
   }).then(function(){
     var n=new Date();S.gh="ok";S.ghAt=pad(n.getHours())+":"+pad(n.getMinutes());
   },function(e){S.gh="err";S.ghMsg=ghCopy(e&&e.code)}).then(function(){
-    S.ghBusy=false;renderStatus();if(S.tab==="reglages")renderGhForm();
+    S.ghBusy=false;renderStatus();if(S.tab==="profil")renderGhForm();
     if(S.ghAgain){S.ghAgain=false;scheduleSync(300)}
   });
 }
@@ -1977,7 +1989,7 @@ $("#phNote").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.metaK
 
 var rsT=null,lastW=window.innerWidth;
 window.addEventListener("resize",function(){clearTimeout(rsT);rsT=setTimeout(function(){if(window.innerWidth===lastW)return;lastW=window.innerWidth;if(S.tab==="tendances")renderTrends()},150)});
-function route(){var hs=(location.hash||"").slice(1);if(hs==="semaine")hs="tendances";S.tab=["tendances","aliments","reglages"].indexOf(hs)>=0?hs:"jour"}
+function route(){var hs=(location.hash||"").slice(1);if(hs==="semaine")hs="tendances";S.tab=["tendances","aliments","profil","reglages"].indexOf(hs)>=0?hs:"jour"}
 window.addEventListener("hashchange",function(){route();renderAll()});
 
 /* ---------- Démarrage ---------- */
