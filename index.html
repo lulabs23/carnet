@@ -266,6 +266,9 @@ html.sh-open,html.sh-open body{overflow:hidden}
 .sr .f-seg{flex:none}
 .fd-ai{display:flex;gap:8px;flex-wrap:wrap}
 .lib-h b{font-weight:500}
+.prov{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;background:var(--seg);color:var(--ink-3);font-size:11px;font-weight:500;line-height:1.5;vertical-align:1px;white-space:nowrap;max-width:14em;overflow:hidden;text-overflow:ellipsis}
+.rv-prov{grid-column:1/-1}
+.rv-prov.ask .f-field{border-color:var(--c-mid)}
 .g-link{color:var(--ink-2);font-size:12.5px;text-decoration:underline;text-underline-offset:2px}
 .a-mode{height:34px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink);font-weight:500;transition:background-color .12s}
 .a-mode:hover:not(:disabled){background:var(--hover)}
@@ -508,6 +511,7 @@ html.sh-open,html.sh-open body{overflow:hidden}
                       <label class="f-fl"><span class="f-label">Aliment</span><input class="f-field" id="mNom" type="text" autocomplete="off" list="libNames"></label>
                       <label class="f-fl"><span class="f-label">Quantité</span><input class="f-field" id="mQte" type="text" autocomplete="off" placeholder="100 g"></label>
                     </div>
+                    <label class="f-fl"><span class="f-label">Provenance</span><input class="f-field" id="mProv" type="text" autocomplete="off" placeholder="Marque ou lieu"></label>
                     <div class="g4">
                       <label class="f-fl"><span class="f-label">kcal</span><input class="f-field f-num" id="mK" type="text" inputmode="decimal" autocomplete="off"></label>
                       <label class="f-fl"><span class="f-label">Prot. (g)</span><input class="f-field f-num" id="mP" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -736,7 +740,7 @@ try{var rr=localStorage.getItem("carnet-range");if(rr!=null&&["14","30","90","0"
 /* ---------- Données ---------- */
 function normEntry(e){
   e=e||{};
-  return {id:String(e.id||uid()),repas:ML[e.repas]?e.repas:"collation",nom:String(e.nom||"Aliment").slice(0,80),quantite:String(e.quantite||"").slice(0,60),detail:String(e.detail||"").slice(0,240),
+  return {id:String(e.id||uid()),repas:ML[e.repas]?e.repas:"collation",nom:String(e.nom||"Aliment").slice(0,80),prov:String(e.prov||"").trim().slice(0,40),quantite:String(e.quantite||"").slice(0,60),detail:String(e.detail||"").slice(0,240),
     kcal:Math.round(num(e.kcal)),proteines:r1(num(e.proteines)),glucides:r1(num(e.glucides)),lipides:r1(num(e.lipides)),
     heure:String(e.heure||""),source:String(e.source||"")};
 }
@@ -774,6 +778,9 @@ function canonKey(s){
   if((w.indexOf("poulet")>=0||w.indexOf("dinde")>=0)&&w.indexOf("avec")<0)w=w.filter(function(x){return !VOLAILLE.has(x)});
   return w.length?w.sort().join(" "):raw;
 }
+function ekey(o){return canonKey(o.nom)+(o.prov?"@"+canonKey(o.prov):"")}
+function provTag(o){return o&&o.prov?h("span",{class:"prov"},o.prov):null}
+function fullName(o){return o.nom+(o.prov?" · "+o.prov:"")}
 function singular(u){u=String(u||"").trim().replace(/\s+/g," ");if(/^c\. à/.test(u))return u;return u.length>3&&/s$/.test(u)?u.slice(0,-1):u}
 function fmtQty(n,u){
   if(u==="g"||u==="ml")return fmt1s(n)+" "+u;
@@ -798,8 +805,8 @@ function sumQty(a,b){
 }
 /* Un même aliment = une seule ligne par repas */
 function mergeEntry(list,e){
-  var k=canonKey(e.nom),ex=null;
-  for(var i=0;i<list.length;i++){if(list[i].repas===e.repas&&list[i].id!==e.id&&canonKey(list[i].nom)===k){ex=list[i];break}}
+  var k=ekey(e),ex=null;
+  for(var i=0;i<list.length;i++){if(list[i].repas===e.repas&&list[i].id!==e.id&&ekey(list[i])===k){ex=list[i];break}}
   if(!ex){list.push(e);return false}
   ex.kcal=Math.round(ex.kcal+e.kcal);ex.proteines=r1(ex.proteines+e.proteines);ex.glucides=r1(ex.glucides+e.glucides);ex.lipides=r1(ex.lipides+e.lipides);
   ex.quantite=sumQty(ex.quantite,e.quantite);
@@ -844,7 +851,7 @@ function usage(days){
   allDays().forEach(function(d){
     if(dayNum(d.date)<from)return;
     d.entries.forEach(function(e){
-      if(!e.kcal)return;var k=canonKey(e.nom);if(!k)return;
+      if(!e.kcal)return;var k=ekey(e);if(!k)return;
       var r=map.get(k);if(!r){r={key:k,count:0,last:e,lastDate:d.date};map.set(k,r)}
       r.count++;if(d.date>=r.lastDate){r.last=e;r.lastDate=d.date}
     });
@@ -856,7 +863,7 @@ function streak(){var k=todayKey(),n=0;if(!getDay(k).entries.length)k=shiftKey(k
 /* ---------- Stockage ---------- */
 function normFood(id,v){
   v=v||{};var q=num(v.qte);if(!id||!v.nom||!q)return null;
-  return {id:String(id),nom:String(v.nom).slice(0,80),qte:q,unite:String(v.unite||"portion").slice(0,20),kcal:num(v.kcal),proteines:num(v.proteines),glucides:num(v.glucides),lipides:num(v.lipides)};
+  return {id:String(id),nom:String(v.nom).slice(0,80),prov:String(v.prov||"").trim().slice(0,40),qte:q,unite:String(v.unite||"portion").slice(0,20),kcal:num(v.kcal),proteines:num(v.proteines),glucides:num(v.glucides),lipides:num(v.lipides)};
 }
 function dbStore(db){
   var chains={};
@@ -915,11 +922,11 @@ function initSample(){
 }
 function refLines(){
   var out=[],seen=new Set();
-  function line(n,q,k,p,g,l){return "- "+n+(q?" ("+q+")":"")+" : "+fmt(k)+" kcal, "+fmt1s(p)+" g prot., "+fmt1s(g)+" g gluc., "+fmt1s(l)+" g lip."}
-  S.library.forEach(function(f){seen.add(canonKey(f.nom));out.push(line(f.nom,fmtQty(f.qte,f.unite),f.kcal,f.proteines,f.glucides,f.lipides))});
+  function line(n,q,k,p,g,l,pv){return "- "+n+(pv?" [provenance : "+pv+"]":"")+(q?" ("+q+")":"")+" : "+fmt(k)+" kcal, "+fmt1s(p)+" g prot., "+fmt1s(g)+" g gluc., "+fmt1s(l)+" g lip."}
+  S.library.forEach(function(f){seen.add(ekey(f));out.push(line(f.nom,fmtQty(f.qte,f.unite),f.kcal,f.proteines,f.glucides,f.lipides,f.prov))});
   Array.from(usage(90).values()).filter(function(r){return r.count>=2&&!seen.has(r.key)})
     .sort(function(a,b){return b.count-a.count}).slice(0,60)
-    .forEach(function(r){var e=r.last;out.push(line(e.nom,e.quantite,e.kcal,e.proteines,e.glucides,e.lipides))});
+    .forEach(function(r){var e=r.last;out.push(line(e.nom,e.quantite,e.kcal,e.proteines,e.glucides,e.lipides,e.prov))});
   return out.slice(0,120);
 }
 function buildPrompt(note,nPhotos){
@@ -934,9 +941,12 @@ function buildPrompt(note,nPhotos){
     photo?"- Mets les sauces et la matière grasse visibles dans un élément à part.":"- Mets la matière grasse de cuisson ou la sauce dans un élément à part, seulement si elle est mentionnée.",
     "- Le sel, les épices, l'eau et le café noir ne comptent pas.",
     "- kcal à l'unité, macronutriments au dixième. Renseigne toujours protéines, glucides et lipides. \"grammes\" est le poids en grammes de la portion (0 si inconnu).",
+    "- \"provenance\" : la marque, l'enseigne ou le lieu (Crous, restaurant, marque du paquet…) quand il est cité, visible sur la photo ou évident ; sinon une chaîne vide. Ne mets pas la provenance dans \"nom\".",
+    "- \"variable\" : true quand les calories de cet aliment changent beaucoup selon la marque ou le lieu (saumon, frites, plats de cantine ou de restaurant, charcuterie, fromages, pâtisseries, viennoiseries, plats préparés, sauces, boissons alcoolisées), sinon false.",
+    "- Pour un aliment variable, prends en priorité la référence de l'utilisateur de même provenance. N'applique pas la référence d'une autre provenance.",
     "- Si ce n'est pas de la nourriture, renvoie une liste vide et explique pourquoi dans la remarque.",
     "Réponds uniquement avec un objet JSON de cette forme (valeurs d'exemple) :",
-    '{"aliments":[{"nom":"Blanc de poulet","quantite":"250 g cru","grammes":250,"kcal":293,"proteines":58,"glucides":0,"lipides":5}],"remarque":"Une phrase courte sur la principale incertitude."}'
+    '{"aliments":[{"nom":"Frites","provenance":"Crous","variable":true,"quantite":"150 g","grammes":150,"kcal":405,"proteines":4.5,"glucides":52,"lipides":19.5}],"remarque":"Une phrase courte sur la principale incertitude."}'
   ];
   if(photo)lines.push(
     "- Estime les quantités d'après les portions visibles (assiette plate ≈ 26 cm, plateau de cantine ≈ 45 × 35 cm, pot de yaourt individuel = 100 à 125 g).",
@@ -949,7 +959,7 @@ function buildPrompt(note,nPhotos){
 }
 function normItems(res){
   var arr=res&&Array.isArray(res.aliments)?res.aliments:(Array.isArray(res)?res:[]);
-  return arr.slice(0,20).map(function(a,i){a=a||{};return {key:i,on:true,nom:String(a.nom||"Aliment").slice(0,80),quantite:String(a.quantite||"").slice(0,40),
+  return arr.slice(0,20).map(function(a,i){a=a||{};return {key:i,on:true,nom:String(a.nom||"Aliment").slice(0,80),prov:String(a.provenance||a.prov||"").trim().slice(0,40),variable:a.variable===true||a.variable==="true",quantite:String(a.quantite||"").slice(0,40),
     grammes:Math.round(num(a.grammes)),kcal:Math.round(num(a.kcal)),proteines:r1(num(a.proteines)),glucides:r1(num(a.glucides)),lipides:r1(num(a.lipides))}})
     .filter(function(a){return a.kcal>0||a.proteines>0});
 }
@@ -1095,7 +1105,7 @@ function addEntries(items,source,meal,k){
   meal=meal||S.meal;k=k||S.date;
   var day=cloneDay(getDay(k)),heure=stamp(k),sum=0,merged=0;
   items.forEach(function(it){
-    var e=normEntry({id:uid(),repas:meal,nom:it.nom,quantite:it.quantite,kcal:it.kcal,proteines:it.proteines,glucides:it.glucides,lipides:it.lipides,heure:heure,source:source});
+    var e=normEntry({id:uid(),repas:meal,nom:it.nom,prov:it.prov,quantite:it.quantite,kcal:it.kcal,proteines:it.proteines,glucides:it.glucides,lipides:it.lipides,heure:heure,source:source});
     sum+=e.kcal;if(mergeEntry(day.entries,e))merged++;
   });
   commitDay(k,day);
@@ -1110,7 +1120,7 @@ function delEntry(id){
 }
 function startEdit(e){
   S.editing=e.id;S.open[e.id]=true;
-  S.draft={nom:e.nom,quantite:e.quantite,kcal:toIn(e.kcal),proteines:toIn(e.proteines),glucides:toIn(e.glucides),lipides:toIn(e.lipides),repas:e.repas,
+  S.draft={nom:e.nom,prov:e.prov||"",quantite:e.quantite,kcal:toIn(e.kcal),proteines:toIn(e.proteines),glucides:toIn(e.glucides),lipides:toIn(e.lipides),repas:e.repas,
     base:{q:parseQty(e.quantite),kcal:e.kcal,proteines:e.proteines,glucides:e.glucides,lipides:e.lipides}};
   renderMeals(getDay(S.date),true);
   var f=$("#ed-nom");if(f)f.focus();
@@ -1122,37 +1132,37 @@ function saveEdit(id){
   day.entries.forEach(function(e,i){if(e.id===id)idx=i});
   if(idx<0){cancelEdit();return}
   var old=day.entries[idx];
-  var ne=normEntry(Object.assign({},old,{nom:d.nom.trim()||old.nom,quantite:d.quantite.trim(),kcal:d.kcal,proteines:d.proteines,glucides:d.glucides,lipides:d.lipides,repas:d.repas}));
-  var clash=day.entries.some(function(e){return e.id!==id&&e.repas===ne.repas&&canonKey(e.nom)===canonKey(ne.nom)});
+  var ne=normEntry(Object.assign({},old,{nom:d.nom.trim()||old.nom,prov:(d.prov||"").trim(),quantite:d.quantite.trim(),kcal:d.kcal,proteines:d.proteines,glucides:d.glucides,lipides:d.lipides,repas:d.repas}));
+  var clash=day.entries.some(function(e){return e.id!==id&&e.repas===ne.repas&&ekey(e)===ekey(ne)});
   if(clash){day.entries.splice(idx,1);mergeEntry(day.entries,ne)}else day.entries[idx]=ne;
   S.editing=null;S.draft=null;commitDay(k,day);toast(clash?"Fusionné":"Modifié");
 }
 function copyToday(e){
   var k=todayKey();
-  addEntries([{nom:e.nom,quantite:e.quantite,kcal:e.kcal,proteines:e.proteines,glucides:e.glucides,lipides:e.lipides}],e.source||"manuel",e.repas,k);
+  addEntries([{nom:e.nom,prov:e.prov,quantite:e.quantite,kcal:e.kcal,proteines:e.proteines,glucides:e.glucides,lipides:e.lipides}],e.source||"manuel",e.repas,k);
 }
 
 /* ---------- Bibliothèque ---------- */
-function inLibrary(nom){var k=canonKey(nom);return S.library.some(function(f){return canonKey(f.nom)===k})}
-function libByKey(){var m=new Map();S.library.forEach(function(f){var k=canonKey(f.nom);if(!m.has(k))m.set(k,f)});return m}
+function inLibrary(x){var k=typeof x==="string"?canonKey(x):ekey(x);return S.library.some(function(f){return ekey(f)===k})}
+function libByKey(){var m=new Map();S.library.forEach(function(f){var k=ekey(f);if(!m.has(k))m.set(k,f)});return m}
 function cleanLibDupes(){
   if(!S.store||!S.library.length)return;
   var seen=new Set(),dupes=[];
-  S.library.forEach(function(f){var k=canonKey(f.nom);if(seen.has(k))dupes.push(f);else seen.add(k)});
+  S.library.forEach(function(f){var k=ekey(f);if(seen.has(k))dupes.push(f);else seen.add(k)});
   if(!dupes.length)return;
   var ids=new Set(dupes.map(function(f){return f.id}));
   S.library=S.library.filter(function(f){return !ids.has(f.id)});
   dupes.forEach(function(f){try{S.store.deleteFood(f.id).catch(function(){})}catch(e){}});
   renderAll();
 }
-function foodFromEntry(e){var p=parseQty(e.quantite)||{qte:1,unite:"portion"};return {id:uid(),nom:e.nom,qte:p.qte,unite:p.unite,kcal:e.kcal,proteines:e.proteines,glucides:e.glucides,lipides:e.lipides}}
+function foodFromEntry(e){var p=parseQty(e.quantite)||{qte:1,unite:"portion"};return {id:uid(),nom:e.nom,prov:e.prov||"",qte:p.qte,unite:p.unite,kcal:e.kcal,proteines:e.proteines,glucides:e.glucides,lipides:e.lipides}}
 function upsertFood(f,msg){
   if(!S.store){toast("Le carnet s'ouvre encore.");return}
   var prev=S.library,i=-1;S.library.forEach(function(x,j){if(x.id===f.id)i=j});
   S.library=i>=0?S.library.map(function(x){return x.id===f.id?f:x}):S.library.concat([f]);renderAll();
   S.store.saveFood(f).then(function(){if(msg)toast(msg)},function(e){S.library=prev;renderAll();toast(saveErr(e))});
 }
-function keepFood(f){if(inLibrary(f.nom)){toast("Déjà dans la bibliothèque");return}upsertFood(Object.assign({},f,{id:uid()}),"Gardé dans la bibliothèque")}
+function keepFood(f){if(inLibrary(f)){toast("Déjà dans la bibliothèque");return}upsertFood(Object.assign({},f,{id:uid()}),"Gardé dans la bibliothèque")}
 function removeFood(id){
   var f=S.library.filter(function(x){return x.id===id})[0];if(!f)return;
   var prev=S.library;S.library=S.library.filter(function(x){return x.id!==id});S.foodEdit=null;S.foodDraft=null;renderAll();
@@ -1238,12 +1248,12 @@ function entryRow(e){
   var li=h("li",{class:"e"+(open?" open":"")});
   var row=h("button",{type:"button",class:"e-row","aria-expanded":String(open),onclick:function(){
     if(S.editing===e.id)return;S.open[e.id]=!S.open[e.id];renderMeals(getDay(S.date),true)}},
-    h("span",{class:"e-main"},h("span",{class:"e-name"},e.nom),h("span",{class:"e-sub"},[e.quantite,e.heure].filter(Boolean).join(" · ")||" ")),
+    h("span",{class:"e-main"},h("span",{class:"e-name"},e.nom,provTag(e)),h("span",{class:"e-sub"},[e.quantite,e.heure].filter(Boolean).join(" · ")||" ")),
     h("span",{class:"e-nums f-num"},h("span",{class:"e-k"},fmt(e.kcal)+" kcal"),h("span",{class:"e-p"},fmt1s(e.proteines)+" g prot.")));
   li.append(row);
   if(!open)return li;
   if(S.editing===e.id&&S.draft){li.append(h("div",{class:"e-det"},editForm(e)));return li}
-  var saved=inLibrary(e.nom),past=S.date!==todayKey();
+  var saved=inLibrary(e),past=S.date!==todayKey();
   li.append(h("div",{class:"e-det"},
     e.detail?h("p",{class:"t-muted"},e.detail):null,
     h("div",{class:"mac f-num"},
@@ -1276,6 +1286,7 @@ function editForm(e){
   var sel=h("select",{class:"f-field",id:"ed-repas",onchange:function(ev){d.repas=ev.target.value}},MEALS.map(function(m){return h("option",{value:m,selected:m===d.repas},ML[m])}));
   return h("form",{class:"e-form",onsubmit:function(ev){ev.preventDefault();saveEdit(e.id)}},
     h("div",{class:"g2"},fld("nom","Aliment"),fld("quantite","Quantité")),
+    fld("prov","Provenance"),
     h("div",{class:"g4"},fld("kcal","kcal","decimal"),fld("proteines","Prot. (g)","decimal"),fld("glucides","Gluc. (g)","decimal"),fld("lipides","Lip. (g)","decimal")),
     h("label",{class:"f-fl"},h("span",{class:"f-label"},"Repas"),sel),
     h("div",{class:"a-row"},h("button",{type:"submit",class:"f-btn f-btn-p"},"Enregistrer"),h("button",{type:"button",class:"f-btn",onclick:cancelEdit},"Annuler")));
@@ -1324,6 +1335,8 @@ function renderAnalysis(){
     var gIn=it.grammes>0?h("input",{class:"f-field f-field-sm f-num",type:"text",inputmode:"decimal",value:String(it.grammes),"aria-label":"Grammes de "+it.nom}):null;
     var cb=h("input",{type:"checkbox","aria-label":"Garder "+it.nom});cb.checked=it.on;
     var nameIn=h("input",{type:"text",class:"rv-name",value:it.nom,"aria-label":"Nom"});
+    var provIn=(it.variable||it.prov)?h("input",{class:"f-field f-field-sm",type:"text",autocomplete:"off",value:it.prov||"",placeholder:"Marque ou lieu","aria-label":"Provenance de "+it.nom}):null;
+    if(provIn)provIn.addEventListener("input",function(){it.prov=provIn.value.trim().slice(0,40)});
     cb.addEventListener("change",function(){it.on=cb.checked;li.classList.toggle("off",!it.on);refresh()});
     nameIn.addEventListener("input",function(){it.nom=nameIn.value.slice(0,80)||"Aliment"});
     kIn.addEventListener("input",function(){it.kcal=Math.round(num(kIn.value));refresh()});
@@ -1340,6 +1353,7 @@ function renderAnalysis(){
         gIn?h("label",{class:"f-fl"},h("span",{class:"f-label"},"Grammes"),gIn):h("div",{class:"f-fl"},h("span",{class:"f-label"},"Portion"),h("span",{class:"rv-q"},it.quantite||"—")),
         h("label",{class:"f-fl"},h("span",{class:"f-label"},"kcal"),kIn),
         h("label",{class:"f-fl"},h("span",{class:"f-label"},"Prot. (g)"),pIn)),
+      provIn?h("label",{class:"f-fl rv-prov"+(it.variable&&!it.prov?" ask":"")},h("span",{class:"f-label"},"Provenance"+(it.variable?" · calories variables":"")),provIn):null,
       gIn?qTxt:null]);
     list.append(li);
   });
@@ -1349,9 +1363,9 @@ function renderAnalysis(){
     if(ph){S.photos=[];$("#phNote").value="";renderPhotos()}else $("#textIn").value="";
     renderAnalysis();renderAdd();
   });
-  box.append(list,a.remarque?h("p",{class:"t-muted"},a.remarque):null,
+  append(box,[list,a.remarque?h("p",{class:"t-muted"},a.remarque):null,
     h("div",{class:"rv-tot"},h("span",null,"Total"),totEl),
-    h("div",{class:"a-row"},addBtn,h("button",{type:"button",class:"f-btn",onclick:close},"Annuler")));
+    h("div",{class:"a-row"},addBtn,h("button",{type:"button",class:"f-btn",onclick:close},"Annuler"))]);
   refresh();
 }
 function foodRow(f,count,saved){
@@ -1368,27 +1382,27 @@ function foodRow(f,count,saved){
   }
   function go(){
     var k=fac();if(!k){inp.focus();return}
-    addEntries([{nom:f.nom,quantite:fmtQty(num(inp.value),f.unite),kcal:f.kcal*k,proteines:f.proteines*k,glucides:f.glucides*k,lipides:f.lipides*k}],"biblio");
+    addEntries([{nom:f.nom,prov:f.prov,quantite:fmtQty(num(inp.value),f.unite),kcal:f.kcal*k,proteines:f.proteines*k,glucides:f.glucides*k,lipides:f.lipides*k}],"biblio");
     delete S.libQty[key];
   }
   var acts=[h("span",{class:"qin"},inp,h("span",{"aria-hidden":"true"},f.unite)),
     h("button",{type:"button",class:"add-btn","aria-label":"Ajouter "+f.nom,title:"Ajouter",onclick:go},ic("plus",15))];
   if(!saved)acts.push(h("button",{type:"button",class:"f-ibtn","aria-label":"Garder "+f.nom,title:"Garder",onclick:function(){keepFood(f)}},ic("bookmark",15)));
   meta.textContent=metaTxt();
-  return h("li",{class:"food"},h("span",{class:"food-main"},h("span",{class:"food-name"},f.nom),meta),h("span",{class:"food-act"},acts));
+  return h("li",{class:"food"},h("span",{class:"food-main"},h("span",{class:"food-name"},f.nom,provTag(f)),meta),h("span",{class:"food-act"},acts));
 }
 function freqList(days,q,minCount){
-  var keys=new Set(S.library.map(function(f){return canonKey(f.nom)}));
-  return Array.from(usage(days).values()).filter(function(r){return r.count>=(minCount||2)&&!keys.has(r.key)&&(!q||normKey(r.last.nom).indexOf(q)>=0)})
+  var keys=new Set(S.library.map(ekey));
+  return Array.from(usage(days).values()).filter(function(r){return r.count>=(minCount||2)&&!keys.has(r.key)&&(!q||normKey(fullName(r.last)).indexOf(q)>=0)})
     .sort(function(a,b){return b.count-a.count||(a.lastDate<b.lastDate?1:-1)});
 }
-function freqFood(r){var p=parseQty(r.last.quantite)||{qte:1,unite:"portion"};return {id:"h:"+r.key,nom:r.last.nom,qte:p.qte,unite:p.unite,kcal:r.last.kcal,proteines:r.last.proteines,glucides:r.last.glucides,lipides:r.last.lipides}}
+function freqFood(r){var p=parseQty(r.last.quantite)||{qte:1,unite:"portion"};return {id:"h:"+r.key,nom:r.last.nom,prov:r.last.prov||"",qte:p.qte,unite:p.unite,kcal:r.last.kcal,proteines:r.last.proteines,glucides:r.last.glucides,lipides:r.last.lipides}}
 function recentList(limit){
   var out=[],seen=new Set(),ds=allDays();
   for(var i=ds.length-1;i>=0&&out.length<limit;i--){
     var es=ds[i].entries.slice().sort(function(a,b){return (b.heure||"").localeCompare(a.heure||"")});
     for(var j=0;j<es.length&&out.length<limit;j++){
-      var e=es[j];if(!e.kcal)continue;var k=canonKey(e.nom);if(!k||seen.has(k))continue;
+      var e=es[j];if(!e.kcal)continue;var k=ekey(e);if(!k||seen.has(k))continue;
       seen.add(k);out.push({key:k,e:e,date:ds[i].date});
     }
   }
@@ -1397,11 +1411,11 @@ function recentList(limit){
 function recentFood(r,f){
   var p=parseQty(r.e.quantite);
   if(f){
-    if(p&&p.unite===f.unite&&f.qte){var k=p.qte/f.qte;return {id:"r:"+r.key,nom:f.nom,qte:p.qte,unite:f.unite,kcal:f.kcal*k,proteines:f.proteines*k,glucides:f.glucides*k,lipides:f.lipides*k}}
+    if(p&&p.unite===f.unite&&f.qte){var k=p.qte/f.qte;return {id:"r:"+r.key,nom:f.nom,prov:f.prov||"",qte:p.qte,unite:f.unite,kcal:f.kcal*k,proteines:f.proteines*k,glucides:f.glucides*k,lipides:f.lipides*k}}
     return Object.assign({},f,{id:"r:"+r.key});
   }
   p=p||{qte:1,unite:"portion"};
-  return {id:"r:"+r.key,nom:r.e.nom,qte:p.qte,unite:p.unite,kcal:r.e.kcal,proteines:r.e.proteines,glucides:r.e.glucides,lipides:r.e.lipides};
+  return {id:"r:"+r.key,nom:r.e.nom,prov:r.e.prov||"",qte:p.qte,unite:p.unite,kcal:r.e.kcal,proteines:r.e.proteines,glucides:r.e.glucides,lipides:r.e.lipides};
 }
 function renderBiblio(){
   var box=$("#libList");if(focusIn("#libList"))return;
@@ -1410,9 +1424,9 @@ function renderBiblio(){
   function match(n){return !q||normKey(n).indexOf(q)>=0}
   function cnt(k){var u=use.get(k);return u?u.count:0}
   function sec(title,right,rows){if(!rows.length)return;out.push(h("div",{class:"lib-h"},title,right!=null?h("span",{class:"f-num"},right):null));out.push(h("ul",{class:"lib"},rows))}
-  var rec=recentList(q?80:12).filter(function(r){return match(r.e.nom)}).slice(0,q?8:6);
+  var rec=recentList(q?80:12).filter(function(r){return match(fullName(r.e))}).slice(0,q?8:6);
   sec("Récents",null,rec.map(function(r){shown.add(r.key);var f=lib.get(r.key);return foodRow(recentFood(r,f),cnt(r.key),!!f)}));
-  var saved=Array.from(lib.entries()).filter(function(x){return !shown.has(x[0])&&match(x[1].nom)})
+  var saved=Array.from(lib.entries()).filter(function(x){return !shown.has(x[0])&&match(fullName(x[1]))})
     .sort(function(a,b){return cnt(b[0])-cnt(a[0])||a[1].nom.localeCompare(b[1].nom,"fr")});
   var lim=q?40:(S.libMore?60:8);
   sec("Bibliothèque",lib.size,saved.slice(0,lim).map(function(x){shown.add(x[0]);return foodRow(x[1],cnt(x[0]),true)}));
@@ -1588,7 +1602,7 @@ function renderSources(rb){
   if(!ds.length){box.replaceChildren(h("div",{class:"chart-empty"},"Aucun repas noté sur la période."));$("#sHead").textContent="";return}
   var map=new Map(),totK=0,totP=0,alc=0,alcDays=new Set();
   ds.forEach(function(d){d.entries.forEach(function(e){
-    var k=canonKey(e.nom)||e.nom,r=map.get(k);if(!r){r={nom:e.nom,k:0,p:0,c:0,names:{}};map.set(k,r)}
+    var k=ekey(e)||e.nom,r=map.get(k);if(!r){r={nom:e.nom,prov:e.prov||"",k:0,p:0,c:0,names:{}};map.set(k,r)}
     r.k+=e.kcal;r.p+=e.proteines;r.c++;r.names[e.nom]=(r.names[e.nom]||0)+1;totK+=e.kcal;totP+=e.proteines;
     if(ALCOOL.test(e.nom)){alc+=e.kcal;alcDays.add(d.date)}
   })});
@@ -1598,7 +1612,7 @@ function renderSources(rb){
   function list(key,tot,unit,cls){
     var top=arr.slice().sort(function(a,b){return b[key]-a[key]}).slice(0,8).filter(function(r){return r[key]>0}),mx=top.length?top[0][key]:1;
     return h("ul",{class:"s-list"},top.map(function(r){
-      return h("li",{class:"s-r"},h("span",{class:"s-n"},r.nom,h("small",{class:"f-num"},"×"+r.c)),
+      return h("li",{class:"s-r"},h("span",{class:"s-n"},r.nom,provTag(r),h("small",{class:"f-num"},"×"+r.c)),
         h("span",{class:"s-v f-num"},fmt(r[key])+unit,h("small",null,Math.round(r[key]/tot*100)+" %")),
         h("span",{class:"s-bar"+cls},h("i",{style:"width:"+(r[key]/mx*100)+"%"})));
     }));
@@ -1689,11 +1703,12 @@ function foodForm(f){
       ev.preventDefault();
       var nom=d.nom.trim(),q=num(d.qte);
       if(!nom||!q){err.hidden=false;err.textContent="Nom et quantité de référence obligatoires.";return}
-      var nf={id:f?f.id:uid(),nom:nom.slice(0,80),qte:q,unite:(d.unite.trim()||"g").slice(0,20),kcal:num(d.kcal),proteines:r1(num(d.proteines)),glucides:r1(num(d.glucides)),lipides:r1(num(d.lipides))};
-      if(!f&&inLibrary(nom)){err.hidden=false;err.textContent="Cet aliment est déjà dans la bibliothèque.";return}
+      var nf={id:f?f.id:uid(),nom:nom.slice(0,80),prov:(d.prov||"").trim().slice(0,40),qte:q,unite:(d.unite.trim()||"g").slice(0,20),kcal:num(d.kcal),proteines:r1(num(d.proteines)),glucides:r1(num(d.glucides)),lipides:r1(num(d.lipides))};
+      if(!f&&inLibrary({nom:nom,prov:(d.prov||"").trim()})){err.hidden=false;err.textContent="Cet aliment est déjà dans la bibliothèque.";return}
       S.foodEdit=null;S.foodDraft=null;upsertFood(nf,f?"Aliment modifié":"Aliment ajouté");
     }},
     h("div",{class:"g2"},fld("nom","Nom"),h("div",{class:"g2"},fld("qte","Quantité","decimal"),fld("unite","Unité"))),
+    fld("prov","Provenance"),
     aiFoodBar(d,err),
     h("div",{class:"g4"},fld("kcal","kcal","decimal"),fld("proteines","Prot. (g)","decimal"),fld("glucides","Gluc. (g)","decimal"),fld("lipides","Lip. (g)","decimal")),
     err,
@@ -1718,16 +1733,18 @@ function aiFillFood(d,photo,err){
   err.hidden=true;
   var q=num(d.qte)||100,u=(d.unite||"").trim()||"g",qt=fmtQty(q,u);
   var prompt=["Tu es un assistant de nutrition.",
-    photo?"Voici la photo d'une étiquette de valeurs nutritionnelles ou d'un produit"+(name?" (« "+name+" »)":"")+".":"Aliment : « "+name+" ».",
+    photo?"Voici la photo d'une étiquette de valeurs nutritionnelles ou d'un produit"+(name?" (« "+name+" »)":"")+".":"Aliment : « "+name+" »"+((d.prov||"").trim()?", provenance : "+d.prov.trim():"")+".",
     "Donne ses valeurs nutritionnelles pour "+qt+(photo?", en partant des valeurs pour 100 g de l'étiquette si elles sont visibles.":"."),
     "Les grammages de pâtes, de riz et de viande sont des poids crus, sauf mention « cuit ».",
     "kcal à l'unité, macronutriments au dixième.",
-    'Réponds uniquement avec un objet JSON : {"nom":"Nom court en français","kcal":0,"proteines":0,"glucides":0,"lipides":0}'].join("\n");
+    '"provenance" : la marque ou le lieu si on le voit ou s\'il est donné, sinon vide.',
+    'Réponds uniquement avec un objet JSON : {"nom":"Nom court en français","provenance":"","kcal":0,"proteines":0,"glucides":0,"lipides":0}'].join("\n");
   S.foodAi=photo?"p":"t";renderFoods(true);
   aiCall(prompt,photo?[photo]:null,null).then(function(res){
     res=Array.isArray(res)?res[0]:(res&&Array.isArray(res.aliments)?res.aliments[0]:res);
     if(!res||!(num(res.kcal)>0))throw aiErr("empty_completion");
     if(!name&&res.nom)d.nom=String(res.nom).slice(0,80);
+    if(!(d.prov||"").trim()&&res.provenance)d.prov=String(res.provenance).slice(0,40);
     d.qte=toIn(r1(q));d.unite=u;
     d.kcal=toIn(Math.round(num(res.kcal)));d.proteines=toIn(r1(num(res.proteines)));d.glucides=toIn(r1(num(res.glucides)));d.lipides=toIn(r1(num(res.lipides)));
     toast("Valeurs remplies");
@@ -1735,8 +1752,8 @@ function aiFillFood(d,photo,err){
 }
 function openFood(f){
   S.foodEdit=f?f.id:"new";
-  S.foodDraft=f?{nom:f.nom,qte:toIn(r1(f.qte)),unite:f.unite,kcal:toIn(r1(f.kcal)),proteines:toIn(r1(f.proteines)),glucides:toIn(r1(f.glucides)),lipides:toIn(r1(f.lipides))}
-    :{nom:"",qte:"100",unite:"g",kcal:"",proteines:"",glucides:"",lipides:""};
+  S.foodDraft=f?{nom:f.nom,prov:f.prov||"",qte:toIn(r1(f.qte)),unite:f.unite,kcal:toIn(r1(f.kcal)),proteines:toIn(r1(f.proteines)),glucides:toIn(r1(f.glucides)),lipides:toIn(r1(f.lipides))}
+    :{nom:"",prov:"",qte:"100",unite:"g",kcal:"",proteines:"",glucides:"",lipides:""};
   renderFoods(true);var el=$("#fd-nom");if(el)el.focus();
 }
 function renderFoods(force){
@@ -1744,17 +1761,17 @@ function renderFoods(force){
   $("#fMeta").textContent=S.library.length?S.library.length+" enregistrés":"";
   if(!force&&S.foodEdit&&focusIn("#foodsBody"))return;
   var q=normKey($("#foodQ").value),use=usage(90);
-  var list=Array.from(libByKey().values()).filter(function(f){return !q||normKey(f.nom).indexOf(q)>=0}).sort(function(a,b){return a.nom.localeCompare(b.nom,"fr")});
+  var list=Array.from(libByKey().values()).filter(function(f){return !q||normKey(fullName(f)).indexOf(q)>=0}).sort(function(a,b){return a.nom.localeCompare(b.nom,"fr")});
   $("#fCount").textContent=q?list.length+" / "+S.library.length:"";
   var out=[];
   if(S.foodEdit==="new")out.push(h("div",{class:"fd open"},foodForm(null)));
   if(!S.storeReady)out.push(h("div",{class:"f-vide"},"Ouverture du carnet…"));
   else if(!list.length&&S.foodEdit!=="new")out.push(h("div",{class:"f-vide"},S.library.length?"Aucun aliment ne correspond.":"Bibliothèque vide."));
   else out.push(h("ul",{class:"e-list"},list.map(function(f){
-    var open=S.foodEdit===f.id,u=use.get(canonKey(f.nom));
+    var open=S.foodEdit===f.id,u=use.get(ekey(f));
     var li=h("li",{class:"fd"+(open?" open":"")});
     li.append(h("button",{type:"button",class:"fd-row","aria-expanded":String(open),onclick:function(){if(open){S.foodEdit=null;S.foodDraft=null;renderFoods(true)}else openFood(f)}},
-      h("span",{class:"e-main"},h("span",{class:"e-name"},f.nom),h("span",{class:"e-sub f-num"},fmtQty(f.qte,f.unite)+" · "+fmt(f.kcal)+" kcal · "+fmt1s(f.proteines)+" g prot. · "+fmt1s(f.glucides)+" g gluc. · "+fmt1s(f.lipides)+" g lip.")),
+      h("span",{class:"e-main"},h("span",{class:"e-name"},f.nom,provTag(f)),h("span",{class:"e-sub f-num"},fmtQty(f.qte,f.unite)+" · "+fmt(f.kcal)+" kcal · "+fmt1s(f.proteines)+" g prot. · "+fmt1s(f.glucides)+" g gluc. · "+fmt1s(f.lipides)+" g lip.")),
       h("span",{class:"fd-c f-num"},u?"×"+u.count:"")));
     if(open)li.append(foodForm(f));
     return li;
@@ -1765,7 +1782,7 @@ function renderFoods(force){
   var items=fr.slice(0,lim).map(function(r){
     var f=freqFood(r);
     return h("li",{class:"fd"},h("div",{class:"fd-row",style:"cursor:default"},
-      h("span",{class:"e-main"},h("span",{class:"e-name"},f.nom),h("span",{class:"e-sub f-num"},fmtQty(f.qte,f.unite)+" · "+fmt(f.kcal)+" kcal · "+fmt1s(f.proteines)+" g prot. · "+(r.lastDate===todayKey()?"aujourd'hui":fmtShort(r.lastDate))+(r.count>1?" · ×"+r.count:""))),
+      h("span",{class:"e-main"},h("span",{class:"e-name"},f.nom,provTag(f)),h("span",{class:"e-sub f-num"},fmtQty(f.qte,f.unite)+" · "+fmt(f.kcal)+" kcal · "+fmt1s(f.proteines)+" g prot. · "+(r.lastDate===todayKey()?"aujourd'hui":fmtShort(r.lastDate))+(r.count>1?" · ×"+r.count:""))),
       h("button",{type:"button",class:"f-btn f-btn-sm",onclick:function(){keepFood(f)}},ic("bookmark",14),"Garder")));
   });
   var nodes=[h("ul",{class:"e-list"},items)];
@@ -1818,8 +1835,10 @@ $("#estBtn").addEventListener("click",function(){analyse("texte")});
 $("#textIn").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();analyse("texte")}});
 $("#libQ").addEventListener("input",function(){S.libMore=false;var a=document.activeElement;renderBiblio();if(a)a.focus()});
 $("#mNom").addEventListener("change",function(){
-  var k=canonKey($("#mNom").value),f=S.library.filter(function(x){return canonKey(x.nom)===k})[0];
+  var k=canonKey($("#mNom").value),pv=$("#mProv").value.trim(),c=S.library.filter(function(x){return canonKey(x.nom)===k});
+  var f=c.filter(function(x){return pv&&canonKey(x.prov||"")===canonKey(pv)})[0]||c[0];
   if(!f||$("#mK").value)return;
+  if(!pv&&f.prov)$("#mProv").value=f.prov;
   $("#mQte").value=fmtQty(f.qte,f.unite);$("#mK").value=toIn(r1(f.kcal));$("#mP").value=toIn(r1(f.proteines));$("#mG").value=toIn(r1(f.glucides));$("#mL").value=toIn(r1(f.lipides));
   $("#mQte").dataset.base=JSON.stringify(f);
 });
@@ -1833,11 +1852,11 @@ $("#p-manuel").addEventListener("submit",function(e){
   var nom=$("#mNom").value.trim(),kcal=num($("#mK").value),err=$("#mErr");
   if(!nom||!kcal){err.hidden=false;err.textContent="Nom et calories obligatoires.";return}
   err.hidden=true;
-  var it={nom:nom,quantite:$("#mQte").value.trim(),kcal:kcal,proteines:num($("#mP").value),glucides:num($("#mG").value),lipides:num($("#mL").value)};
+  var it={nom:nom,prov:$("#mProv").value.trim(),quantite:$("#mQte").value.trim(),kcal:kcal,proteines:num($("#mP").value),glucides:num($("#mG").value),lipides:num($("#mL").value)};
   addEntries([it],"manuel");
-  if($("#mKeep").checked&&!inLibrary(nom))upsertFood(foodFromEntry(normEntry(it)));
+  if($("#mKeep").checked&&!inLibrary(it))upsertFood(foodFromEntry(normEntry(it)));
   $("#mKeep").checked=false;delete $("#mQte").dataset.base;
-  ["#mNom","#mQte","#mK","#mP","#mG","#mL"].forEach(function(s){$(s).value=""});
+  ["#mNom","#mProv","#mQte","#mK","#mP","#mG","#mL"].forEach(function(s){$(s).value=""});
   S.mode=null;renderAdd();
 });
 function saveWeight(){
